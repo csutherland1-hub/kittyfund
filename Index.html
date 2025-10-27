@@ -1,0 +1,2206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kitty Fund - Group Travel Planning</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            box-sizing: border-box;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100%;
+        }
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            position: relative;
+            overflow: hidden;
+        }
+        .gradient-bg::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grain" width="100" height="100" patternUnits="userSpaceOnUse"><circle cx="25" cy="25" r="1" fill="white" opacity="0.1"/><circle cx="75" cy="75" r="1" fill="white" opacity="0.1"/><circle cx="50" cy="10" r="0.5" fill="white" opacity="0.15"/><circle cx="20" cy="80" r="0.5" fill="white" opacity="0.15"/><circle cx="90" cy="30" r="0.5" fill="white" opacity="0.15"/></pattern></defs><rect width="100" height="100" fill="url(%23grain)"/></svg>');
+            pointer-events: none;
+        }
+        .card-hover {
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            background: white;
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+        }
+        .card-hover:hover {
+            transform: translateY(-8px) scale(1.02);
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.15);
+            border-color: rgba(102, 126, 234, 0.3);
+        }
+        .progress-bar {
+            transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+        .gradient-text {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .fund-card {
+            background: linear-gradient(145deg, #ffffff 0%, #f8fafc 100%);
+            border: 1px solid rgba(102, 126, 234, 0.1);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
+        }
+        .fund-card:hover {
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.12);
+            border-color: rgba(102, 126, 234, 0.2);
+        }
+        .toast-notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: white;
+            border-radius: 0.75rem;
+            padding: 1rem 1.5rem;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+            transform: translateX(400px);
+            transition: transform 0.3s ease;
+            z-index: 1000;
+            max-width: 400px;
+        }
+        .toast-notification.show {
+            transform: translateX(0);
+        }
+        .smart-notification {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-100px);
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 1rem;
+            padding: 1rem 1.5rem;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 1001;
+            max-width: 500px;
+            min-width: 300px;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+        }
+        .smart-notification.show {
+            transform: translateX(-50%) translateY(0);
+        }
+        .smart-notification.celebration {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            animation: celebrationPulse 0.6s ease-in-out;
+        }
+        .smart-notification.milestone {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+        .smart-notification.member-join {
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+        }
+        .smart-notification.reminder {
+            background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%);
+            color: #333;
+        }
+        @keyframes celebrationPulse {
+            0%, 100% { transform: translateX(-50%) translateY(0) scale(1); }
+            50% { transform: translateX(-50%) translateY(0) scale(1.05); }
+        }
+        
+        /* Confetti Celebration Styles */
+        @keyframes confetti-fall {
+            0% {
+                transform: translateY(-100vh) rotate(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(100vh) rotate(720deg);
+                opacity: 0;
+            }
+        }
+        
+        @keyframes celebration-popup {
+            0% {
+                transform: translate(-50%, -50%) scale(0) rotate(-10deg);
+                opacity: 0;
+            }
+            100% {
+                transform: translate(-50%, -50%) scale(1) rotate(0deg);
+                opacity: 1;
+            }
+        }
+        
+        @keyframes sound-pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.3); }
+        }
+        
+        @keyframes reminder-pulse {
+            0%, 100% { 
+                transform: scale(1);
+                box-shadow: 0 0 0 0 rgba(255, 154, 158, 0.7);
+            }
+            50% { 
+                transform: scale(1.05);
+                box-shadow: 0 0 0 10px rgba(255, 154, 158, 0);
+            }
+        }
+        
+        .member-avatar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-weight: 600;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+            border: 2px solid rgba(255, 255, 255, 0.9);
+        }
+        .tooltip {
+            position: relative;
+        }
+        .tooltip .tooltip-text {
+            visibility: hidden;
+            width: 120px;
+            background-color: #333;
+            color: white;
+            text-align: center;
+            border-radius: 6px;
+            padding: 5px 8px;
+            position: absolute;
+            z-index: 1000;
+            bottom: 125%;
+            left: 50%;
+            margin-left: -60px;
+            opacity: 0;
+            transition: opacity 0.3s;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        .tooltip .tooltip-text::after {
+            content: "";
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            margin-left: -5px;
+            border-width: 5px;
+            border-style: solid;
+            border-color: #333 transparent transparent transparent;
+        }
+        .tooltip:hover .tooltip-text {
+            visibility: visible;
+            opacity: 1;
+        }
+        @media (max-width: 768px) {
+            .desktop-nav { display: none; }
+            .mobile-nav { display: flex; }
+            .mobile-card { margin: 0.5rem; padding: 1rem; }
+            .mobile-grid { grid-template-columns: 1fr; }
+            .mobile-button { 
+                min-height: 44px; 
+                min-width: 44px;
+                font-size: 16px; /* Prevents iOS zoom */
+                transition: all 0.2s ease;
+            }
+            .mobile-button:active {
+                transform: scale(0.95);
+            }
+            .mobile-button:focus {
+                outline: 2px solid #8b5cf6;
+                outline-offset: 2px;
+            }
+            .main-content { padding-bottom: 80px; }
+            .bottom-nav {
+                position: fixed;
+                bottom: 0;
+                left: 0;
+                right: 0;
+                background: white;
+                border-top: 1px solid #e5e7eb;
+                padding: 0.5rem 0;
+                z-index: 40;
+                box-shadow: 0 -4px 6px -1px rgba(0, 0, 0, 0.1);
+            }
+        }
+        @media (min-width: 769px) {
+            .mobile-nav { display: none; }
+            .desktop-nav { display: flex; }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-full">
+    <!-- Header -->
+    <header class="gradient-bg text-white shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center py-6">
+                <div class="flex items-center space-x-4">
+                    <div class="w-12 h-12 bg-white bg-opacity-20 rounded-xl flex items-center justify-center">
+                        <span class="text-2xl">😻</span>
+                    </div>
+                    <div>
+                        <h1 class="text-3xl font-bold">Kitty Fund</h1>
+                        <p class="text-blue-100">Smart Group Travel Planning</p>
+                    </div>
+                </div>
+                
+                <!-- Desktop Navigation -->
+                <nav class="desktop-nav space-x-6">
+                    <button onclick="showSection('dashboard')" class="nav-btn px-4 py-2 rounded-lg bg-white bg-opacity-20 hover:bg-opacity-30 transition-all">
+                        Dashboard
+                    </button>
+                    <button onclick="showSection('create')" class="nav-btn px-4 py-2 rounded-lg bg-white bg-opacity-20 hover:bg-opacity-30 transition-all">
+                        Create Fund
+                    </button>
+                    <button onclick="showSection('activity')" class="nav-btn px-4 py-2 rounded-lg bg-white bg-opacity-20 hover:bg-opacity-30 transition-all">
+                        Activity
+                    </button>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Dashboard Section -->
+        <section id="dashboard" class="section">
+            <div class="flex justify-between items-center mb-8">
+                <div>
+                    <h2 class="text-3xl font-bold text-gray-900">Your Travel Funds</h2>
+                    <p class="text-gray-600 mt-2">Manage your group trips and expenses</p>
+                </div>
+                <button onclick="showSection('create')" class="bg-gradient-to-r from-purple-600 to-blue-600 text-white px-6 py-3 rounded-xl hover:shadow-lg transition-all mobile-button">
+                    <span class="flex items-center space-x-2">
+                        <span>➕</span>
+                        <span>New Fund</span>
+                    </span>
+                </button>
+            </div>
+            
+            <div id="funds-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mobile-grid">
+                <!-- Fund cards will be inserted here -->
+            </div>
+        </section>
+
+        <!-- Create Fund Section -->
+        <section id="create" class="section hidden">
+            <div class="max-w-2xl mx-auto">
+                <div class="glass-card rounded-2xl p-8 shadow-xl">
+                    <h2 class="text-3xl font-bold gradient-text mb-6">Create New Fund</h2>
+                    
+                    <form id="create-fund-form" class="space-y-6">
+                        <div>
+                            <label for="fund-name" class="block text-sm font-medium text-gray-700 mb-2">Fund Name</label>
+                            <input type="text" id="fund-name" name="fund-name" required 
+                                   class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent mobile-button"
+                                   placeholder="e.g., Bali Adventure 2024">
+                        </div>
+                        
+                        <div>
+                            <label for="destination" class="block text-sm font-medium text-gray-700 mb-2">Destination</label>
+                            <select id="destination" name="destination" required 
+                                    class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent mobile-button">
+                                <option value="">Select destination</option>
+                                <optgroup label="🌴 Popular Beach Destinations">
+                                    <option value="bali">🏝️ Bali, Indonesia</option>
+                                    <option value="maldives">🏖️ Maldives</option>
+                                    <option value="santorini">🇬🇷 Santorini, Greece</option>
+                                    <option value="hawaii">🌺 Hawaii, USA</option>
+                                    <option value="barbados">🏴󠁧󠁢󠁥󠁮󠁧󠁿 Barbados</option>
+                                    <option value="seychelles">🏝️ Seychelles</option>
+                                    <option value="fiji">🌊 Fiji</option>
+                                </optgroup>
+                                <optgroup label="🏙️ City Breaks">
+                                    <option value="paris">🇫🇷 Paris, France</option>
+                                    <option value="london">🇬🇧 London, UK</option>
+                                    <option value="tokyo">🇯🇵 Tokyo, Japan</option>
+                                    <option value="newyork">🗽 New York, USA</option>
+                                    <option value="rome">🇮🇹 Rome, Italy</option>
+                                    <option value="barcelona">🇪🇸 Barcelona, Spain</option>
+                                    <option value="amsterdam">🇳🇱 Amsterdam, Netherlands</option>
+                                    <option value="dubai">🇦🇪 Dubai, UAE</option>
+                                </optgroup>
+                                <optgroup label="🏔️ Adventure & Nature">
+                                    <option value="iceland">🇮🇸 Iceland</option>
+                                    <option value="newzealand">🇳🇿 New Zealand</option>
+                                    <option value="patagonia">🏔️ Patagonia</option>
+                                    <option value="nepal">🏔️ Nepal</option>
+                                    <option value="norway">🇳🇴 Norway</option>
+                                    <option value="costarica">🇨🇷 Costa Rica</option>
+                                    <option value="canada">🇨🇦 Canada</option>
+                                </optgroup>
+                                <optgroup label="🎭 Cultural Experiences">
+                                    <option value="india">🇮🇳 India</option>
+                                    <option value="morocco">🇲🇦 Morocco</option>
+                                    <option value="egypt">🇪🇬 Egypt</option>
+                                    <option value="peru">🇵🇪 Peru</option>
+                                    <option value="vietnam">🇻🇳 Vietnam</option>
+                                    <option value="turkey">🇹🇷 Turkey</option>
+                                    <option value="jordan">🇯🇴 Jordan</option>
+                                </optgroup>
+                                <optgroup label="🍷 Food & Wine">
+                                    <option value="tuscany">🍷 Tuscany, Italy</option>
+                                    <option value="bordeaux">🍇 Bordeaux, France</option>
+                                    <option value="napa">🍾 Napa Valley, USA</option>
+                                    <option value="argentina">🥩 Argentina</option>
+                                    <option value="thailand">🍜 Thailand</option>
+                                </optgroup>
+                                <optgroup label="🎿 Winter Sports">
+                                    <option value="alps">🎿 Swiss Alps</option>
+                                    <option value="aspen">🏔️ Aspen, USA</option>
+                                    <option value="whistler">🇨🇦 Whistler, Canada</option>
+                                    <option value="chamonix">🇫🇷 Chamonix, France</option>
+                                </optgroup>
+                                <optgroup label="🌍 Other">
+                                    <option value="custom">✏️ Custom Destination</option>
+                                </optgroup>
+                            </select>
+                        </div>
+                        
+                        <div id="custom-destination" class="hidden">
+                            <label for="custom-destination-input" class="block text-sm font-medium text-gray-700 mb-2">Custom Destination</label>
+                            <input type="text" id="custom-destination-input" name="custom-destination-input" 
+                                   class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent mobile-button"
+                                   placeholder="Enter your destination">
+                        </div>
+                        
+                        <div>
+                            <label for="fund-type" class="block text-sm font-medium text-gray-700 mb-2">Trip Type</label>
+                            <select id="fund-type" name="fund-type" required 
+                                    class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent mobile-button">
+                                <option value="">Select trip type</option>
+                                <optgroup label="👥 Group Size">
+                                    <option value="solo">🧳 Solo Adventure</option>
+                                    <option value="couple">💕 Couple's Getaway</option>
+                                    <option value="friends">👫 Friends Trip</option>
+                                    <option value="family">👨‍👩‍👧‍👦 Family Vacation</option>
+                                    <option value="large-group">👥 Large Group (8+ people)</option>
+                                </optgroup>
+                                <optgroup label="🎯 Trip Purpose">
+                                    <option value="leisure">🏖️ Leisure & Relaxation</option>
+                                    <option value="adventure">🏔️ Adventure & Sports</option>
+                                    <option value="cultural">🎭 Cultural & Educational</option>
+                                    <option value="business">💼 Business & Work</option>
+                                    <option value="celebration">🎉 Celebration (Birthday, Wedding, etc.)</option>
+                                    <option value="honeymoon">💒 Honeymoon</option>
+                                    <option value="bachelor">🎊 Bachelor/Bachelorette Party</option>
+                                </optgroup>
+                                <optgroup label="⏱️ Duration">
+                                    <option value="weekend">📅 Weekend Trip (2-3 days)</option>
+                                    <option value="short">🗓️ Short Break (4-7 days)</option>
+                                    <option value="standard">📆 Standard Holiday (1-2 weeks)</option>
+                                    <option value="extended">🌍 Extended Travel (3+ weeks)</option>
+                                </optgroup>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label for="accommodation-type" class="block text-sm font-medium text-gray-700 mb-2">Accommodation Preference</label>
+                            <select id="accommodation-type" name="accommodation-type" 
+                                    class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent mobile-button">
+                                <option value="">Select accommodation type</option>
+                                <option value="hotel">🏨 Hotel</option>
+                                <option value="resort">🏖️ Resort</option>
+                                <option value="airbnb">🏠 Airbnb/Vacation Rental</option>
+                                <option value="hostel">🛏️ Hostel</option>
+                                <option value="villa">🏡 Private Villa</option>
+                                <option value="apartment">🏢 Apartment</option>
+                                <option value="boutique">✨ Boutique Hotel</option>
+                                <option value="camping">⛺ Camping/Glamping</option>
+                                <option value="cruise">🚢 Cruise</option>
+                                <option value="mixed">🔄 Mixed (Multiple types)</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label for="fund-budget" class="block text-sm font-medium text-gray-700 mb-2">Budget (£)</label>
+                            <input type="number" id="fund-budget" name="fund-budget" required min="0" step="0.01"
+                                   class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent mobile-button"
+                                   placeholder="2000">
+                        </div>
+                        
+                        <div>
+                            <label for="fund-date" class="block text-sm font-medium text-gray-700 mb-2">Trip Start Date</label>
+                            <input type="date" id="fund-date" name="fund-date" required 
+                                   class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent mobile-button">
+                        </div>
+                        
+                        <div>
+                            <label for="fund-end-date" class="block text-sm font-medium text-gray-700 mb-2">Trip End Date</label>
+                            <input type="date" id="fund-end-date" name="fund-end-date" required 
+                                   class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent mobile-button">
+                        </div>
+                        
+                        <div>
+                            <label for="fund-members" class="block text-sm font-medium text-gray-700 mb-2">Add Members (comma-separated)</label>
+                            <input type="text" id="fund-members" name="fund-members" 
+                                   class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent mobile-button"
+                                   placeholder="Emma, Mike, James">
+                        </div>
+                        
+                        <button type="submit" class="w-full bg-gradient-to-r from-purple-600 to-blue-600 text-white py-4 rounded-xl hover:shadow-lg transition-all font-semibold mobile-button">
+                            Create Fund
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <!-- Activity Section -->
+        <section id="activity" class="section hidden">
+            <div class="max-w-4xl mx-auto">
+                <h2 class="text-3xl font-bold text-gray-900 mb-8">Recent Activity</h2>
+                <div id="activity-feed" class="space-y-4">
+                    <!-- Activity items will be inserted here -->
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="mobile-nav bottom-nav">
+        <div class="flex justify-around items-center">
+            <button onclick="showSection('dashboard')" class="flex flex-col items-center space-y-1 p-2 mobile-button">
+                <span class="text-xl">🏠</span>
+                <span class="text-xs text-gray-600">Dashboard</span>
+            </button>
+            <button onclick="showSection('create')" class="flex flex-col items-center space-y-1 p-2 mobile-button">
+                <span class="text-xl">➕</span>
+                <span class="text-xs text-gray-600">Create</span>
+            </button>
+            <button onclick="showSection('activity')" class="flex flex-col items-center space-y-1 p-2 mobile-button">
+                <span class="text-xl">📊</span>
+                <span class="text-xs text-gray-600">Activity</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast-notification">
+        <div class="flex items-center space-x-3">
+            <div class="flex-shrink-0">
+                <div class="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center">
+                    <span class="text-green-600 text-sm">✓</span>
+                </div>
+            </div>
+            <div class="flex-1">
+                <p id="toast-message" class="text-sm font-medium text-gray-900"></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Smart Notification -->
+    <div id="smart-notification" class="smart-notification">
+        <div class="flex items-start space-x-3">
+            <div class="flex-shrink-0">
+                <div id="smart-notification-icon" class="w-10 h-10 bg-white bg-opacity-20 rounded-full flex items-center justify-center text-xl">
+                    🎉
+                </div>
+            </div>
+            <div class="flex-1 min-w-0">
+                <h4 id="smart-notification-title" class="text-lg font-semibold mb-1">Notification Title</h4>
+                <p id="smart-notification-message" class="text-sm opacity-90">Notification message goes here</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global state
+        let funds = [];
+        let activities = [];
+        let currentSection = 'dashboard';
+
+        // Helper functions for display
+        function getDestinationDisplay(destination, destinationCode) {
+            const destinationMap = {
+                'bali': '🏝️ Bali, Indonesia',
+                'maldives': '🏖️ Maldives',
+                'santorini': '🇬🇷 Santorini, Greece',
+                'hawaii': '🌺 Hawaii, USA',
+                'barbados': '🏴󠁧󠁢󠁥󠁮󠁧󠁿 Barbados',
+                'seychelles': '🏝️ Seychelles',
+                'fiji': '🌊 Fiji',
+                'paris': '🇫🇷 Paris, France',
+                'london': '🇬🇧 London, UK',
+                'tokyo': '🇯🇵 Tokyo, Japan',
+                'newyork': '🗽 New York, USA',
+                'rome': '🇮🇹 Rome, Italy',
+                'barcelona': '🇪🇸 Barcelona, Spain',
+                'amsterdam': '🇳🇱 Amsterdam, Netherlands',
+                'dubai': '🇦🇪 Dubai, UAE',
+                'iceland': '🇮🇸 Iceland',
+                'newzealand': '🇳🇿 New Zealand',
+                'patagonia': '🏔️ Patagonia',
+                'nepal': '🏔️ Nepal',
+                'norway': '🇳🇴 Norway',
+                'costarica': '🇨🇷 Costa Rica',
+                'canada': '🇨🇦 Canada',
+                'india': '🇮🇳 India',
+                'morocco': '🇲🇦 Morocco',
+                'egypt': '🇪🇬 Egypt',
+                'peru': '🇵🇪 Peru',
+                'vietnam': '🇻🇳 Vietnam',
+                'turkey': '🇹🇷 Turkey',
+                'jordan': '🇯🇴 Jordan',
+                'tuscany': '🍷 Tuscany, Italy',
+                'bordeaux': '🍇 Bordeaux, France',
+                'napa': '🍾 Napa Valley, USA',
+                'argentina': '🥩 Argentina',
+                'thailand': '🍜 Thailand',
+                'alps': '🎿 Swiss Alps',
+                'aspen': '🏔️ Aspen, USA',
+                'whistler': '🇨🇦 Whistler, Canada',
+                'chamonix': '🇫🇷 Chamonix, France'
+            };
+            
+            return destinationCode === 'custom' ? `✏️ ${destination}` : (destinationMap[destinationCode] || destination);
+        }
+
+        function getTypeDisplay(type) {
+            const typeMap = {
+                'solo': '🧳 Solo Adventure',
+                'couple': '💕 Couple\'s Getaway',
+                'friends': '👫 Friends Trip',
+                'family': '👨‍👩‍👧‍👦 Family Vacation',
+                'large-group': '👥 Large Group',
+                'leisure': '🏖️ Leisure & Relaxation',
+                'adventure': '🏔️ Adventure & Sports',
+                'cultural': '🎭 Cultural & Educational',
+                'business': '💼 Business & Work',
+                'celebration': '🎉 Celebration',
+                'honeymoon': '💒 Honeymoon',
+                'bachelor': '🎊 Bachelor/Bachelorette',
+                'weekend': '📅 Weekend Trip',
+                'short': '🗓️ Short Break',
+                'standard': '📆 Standard Holiday',
+                'extended': '🌍 Extended Travel'
+            };
+            
+            return typeMap[type] || type;
+        }
+
+        function getAccommodationDisplay(accommodation) {
+            const accommodationMap = {
+                'hotel': '🏨 Hotel',
+                'resort': '🏖️ Resort',
+                'airbnb': '🏠 Airbnb/Vacation Rental',
+                'hostel': '🛏️ Hostel',
+                'villa': '🏡 Private Villa',
+                'apartment': '🏢 Apartment',
+                'boutique': '✨ Boutique Hotel',
+                'camping': '⛺ Camping/Glamping',
+                'cruise': '🚢 Cruise',
+                'mixed': '🔄 Mixed Accommodation'
+            };
+            
+            return accommodationMap[accommodation] || accommodation;
+        }
+
+        // Sample data
+        const sampleMembers = ['Emma', 'Mike', 'James', 'Lisa', 'Tom', 'Anna'];
+        const expenseCategories = {
+            'food': { name: 'Food & Dining', emoji: '🍽️', subcategories: ['Dinner', 'Lunch', 'Breakfast', 'Drinks', 'Coffee', 'Groceries', 'Takeaway'] },
+            'transport': { name: 'Transport', emoji: '🚗', subcategories: ['Taxi', 'Bus', 'Train', 'Flights', 'Car Rental', 'Fuel', 'Parking'] },
+            'accommodation': { name: 'Accommodation', emoji: '🏨', subcategories: ['Hotel', 'Airbnb', 'Hostel', 'Resort'] },
+            'activities': { name: 'Activities', emoji: '🎯', subcategories: ['Boat Trip', 'Tours', 'Museums', 'Shows', 'Nightlife', 'Sports', 'Spa', 'Adventure'] },
+            'shopping': { name: 'Shopping & Misc', emoji: '🛍️', subcategories: ['Shopping', 'Souvenirs', 'Pharmacy', 'Tips'] }
+        };
+
+        // Initialize app
+        document.addEventListener('DOMContentLoaded', function() {
+            showSection('dashboard');
+            loadSampleData();
+            
+            // Set minimum date to today
+            const dateInput = document.getElementById('fund-date');
+            const endDateInput = document.getElementById('fund-end-date');
+            const today = new Date().toISOString().split('T')[0];
+            dateInput.min = today;
+            endDateInput.min = today;
+            
+            // Ensure end date is after start date
+            dateInput.addEventListener('change', function() {
+                endDateInput.min = this.value;
+                if (endDateInput.value && endDateInput.value < this.value) {
+                    endDateInput.value = this.value;
+                }
+            });
+            
+            // Handle destination selection
+            document.getElementById('destination').addEventListener('change', function() {
+                const customDestination = document.getElementById('custom-destination');
+                const customInput = document.getElementById('custom-destination-input');
+                
+                if (this.value === 'custom') {
+                    customDestination.classList.remove('hidden');
+                    customInput.required = true;
+                } else {
+                    customDestination.classList.add('hidden');
+                    customInput.required = false;
+                    customInput.value = '';
+                }
+            });
+            
+            // Form submission
+            document.getElementById('create-fund-form').addEventListener('submit', handleCreateFund);
+        });
+
+        function loadSampleData() {
+            // Create sample funds
+            const sampleFund1 = {
+                id: 1,
+                name: "Bali Adventure 2024",
+                destination: "Bali, Indonesia",
+                destinationCode: "bali",
+                type: "friends",
+                accommodationType: "resort",
+                budget: 2500,
+                date: "2024-08-15",
+                endDate: "2024-08-22",
+                members: ['Sarah', 'Emma', 'Mike', 'James'],
+                expenses: [
+                    {
+                        id: 101,
+                        category: 'activities',
+                        subcategory: 'Boat Trip',
+                        description: 'Island hopping boat tour',
+                        amount: 120,
+                        splitBetween: ['Sarah', 'Emma', 'Mike', 'James'],
+                        amountPerPerson: 30,
+                        addedBy: 'Sarah',
+                        addedAt: new Date(),
+                        paidBy: { 'Sarah': true, 'Emma': true, 'Mike': false, 'James': true }
+                    }
+                ],
+                spent: 120,
+                createdAt: new Date(),
+                admins: ['Sarah'],
+                paymentGrid: {
+                    'Sarah': { 101: true },
+                    'Emma': { 101: true },
+                    'Mike': { 101: false },
+                    'James': { 101: true }
+                },
+                chatMessages: [
+                    {
+                        id: 1,
+                        sender: 'Sarah',
+                        message: 'Hey everyone! So excited for our Bali trip! 🏝️',
+                        timestamp: new Date(Date.now() - 3600000)
+                    },
+                    {
+                        id: 2,
+                        sender: 'Emma',
+                        message: 'Me too! Can\'t wait for the beaches! 🏖️',
+                        timestamp: new Date(Date.now() - 3000000)
+                    }
+                ]
+            };
+
+            const sampleFund2 = {
+                id: 2,
+                name: "Paris Weekend",
+                destination: "Paris, France",
+                destinationCode: "paris",
+                type: "couple",
+                accommodationType: "boutique",
+                budget: 800,
+                date: "2024-07-20",
+                endDate: "2024-07-22",
+                members: ['Sarah', 'Tom'],
+                expenses: [],
+                spent: 0,
+                createdAt: new Date(),
+                admins: ['Sarah'],
+                paymentGrid: {
+                    'Sarah': {},
+                    'Tom': {}
+                },
+                chatMessages: []
+            };
+
+            funds.push(sampleFund1, sampleFund2);
+
+            // Add some sample activities
+            addActivity('fund', 'Created "Bali Adventure 2024" fund', 'Sarah', '🏦');
+            addActivity('member', 'Emma joined the trip', 'Emma', '👋');
+            addActivity('expense', 'Added boat trip expense (£120)', 'Sarah', '🚤');
+        }
+
+        function showSection(sectionName) {
+            // Hide all sections
+            document.querySelectorAll('.section').forEach(section => {
+                section.classList.add('hidden');
+            });
+            
+            // Show selected section
+            document.getElementById(sectionName).classList.remove('hidden');
+            currentSection = sectionName;
+            
+            // Update navigation
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('bg-white', 'bg-opacity-30');
+                btn.classList.add('bg-white', 'bg-opacity-20');
+            });
+            
+            if (sectionName === 'dashboard') {
+                renderFunds();
+            } else if (sectionName === 'activity') {
+                renderActivity();
+            }
+        }
+
+        function handleCreateFund(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(e.target);
+            const membersInput = formData.get('fund-members');
+            const members = membersInput ? membersInput.split(',').map(m => m.trim()).filter(m => m) : [];
+            
+            // Get destination
+            const destinationValue = formData.get('destination');
+            const customDestination = formData.get('custom-destination-input');
+            const finalDestination = destinationValue === 'custom' ? customDestination : destinationValue;
+            
+            const fund = {
+                id: Date.now(),
+                name: formData.get('fund-name'),
+                destination: finalDestination,
+                destinationCode: destinationValue,
+                type: formData.get('fund-type'),
+                accommodationType: formData.get('accommodation-type'),
+                budget: parseFloat(formData.get('fund-budget')),
+                date: formData.get('fund-date'),
+                endDate: formData.get('fund-end-date'),
+                members: ['Sarah', ...members], // Sarah is always the creator
+                expenses: [],
+                spent: 0,
+                createdAt: new Date(),
+                admins: ['Sarah'], // Sarah is always the first admin
+                paymentGrid: {},
+                chatMessages: []
+            };
+            
+            funds.push(fund);
+            
+            // Initialize payment grid for all members
+            fund.members.forEach(member => {
+                fund.paymentGrid[member] = {};
+            });
+            
+            showToast(`Fund "${fund.name}" created successfully!`);
+            addActivity('fund', `Created "${fund.name}" fund`, 'Sarah', '🏦');
+            
+            // Reset form and go to dashboard
+            e.target.reset();
+            showSection('dashboard');
+            
+            // Show celebration notification with confetti
+            setTimeout(() => {
+                showSmartNotification(
+                    '🎉 Fund Created!', 
+                    `Your ${fund.name} fund is ready! Start adding expenses and inviting members.`, 
+                    'celebration', 
+                    '🏦'
+                );
+                createConfetti();
+            }, 500);
+            
+            // Simulate member notifications (they would get notified in real app)
+            setTimeout(() => {
+                showSmartNotification(
+                    '📱 Members Notified!', 
+                    `All members have been sent invitations to join "${fund.name}". They'll receive WhatsApp and email notifications.`, 
+                    'member-join', 
+                    '📧'
+                );
+            }, 2000);
+            
+            // Show milestone notification for first fund
+            if (funds.length === 1) {
+                setTimeout(() => {
+                    showSmartNotification(
+                        '🌟 Welcome to Kitty Fund!', 
+                        `You've created your first travel fund! Next, try adding some expenses or inviting more members.`, 
+                        'milestone', 
+                        '🎯'
+                    );
+                }, 3500);
+            }
+        }
+
+        function renderFunds() {
+            const container = document.getElementById('funds-container');
+            
+            if (funds.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-full text-center py-12">
+                        <div class="w-24 h-24 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <span class="text-4xl">🏦</span>
+                        </div>
+                        <h3 class="text-xl font-semibold text-gray-900 mb-2">No funds yet</h3>
+                        <p class="text-gray-600 mb-6">Create your first travel fund to get started</p>
+                        <button onclick="showSection('create')" class="bg-gradient-to-r from-purple-600 to-blue-600 text-white px-6 py-3 rounded-xl hover:shadow-lg transition-all mobile-button">
+                            Create Your First Fund
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+            
+            container.innerHTML = funds.map(fund => buildFundCard(fund)).join('');
+        }
+
+        function getDestinationLogo(destinationCode) {
+            const logoMap = {
+                'bali': '🏝️',
+                'maldives': '🏖️',
+                'santorini': '🇬🇷',
+                'hawaii': '🌺',
+                'barbados': '🏴󠁧󠁢󠁥󠁮󠁧󠁿',
+                'seychelles': '🏝️',
+                'fiji': '🌊',
+                'paris': '🇫🇷',
+                'london': '🇬🇧',
+                'tokyo': '🇯🇵',
+                'newyork': '🗽',
+                'rome': '🇮🇹',
+                'barcelona': '🇪🇸',
+                'amsterdam': '🇳🇱',
+                'dubai': '🇦🇪',
+                'iceland': '🇮🇸',
+                'newzealand': '🇳🇿',
+                'patagonia': '🏔️',
+                'nepal': '🏔️',
+                'norway': '🇳🇴',
+                'costarica': '🇨🇷',
+                'canada': '🇨🇦',
+                'india': '🇮🇳',
+                'morocco': '🇲🇦',
+                'egypt': '🇪🇬',
+                'peru': '🇵🇪',
+                'vietnam': '🇻🇳',
+                'turkey': '🇹🇷',
+                'jordan': '🇯🇴',
+                'tuscany': '🍷',
+                'bordeaux': '🍇',
+                'napa': '🍾',
+                'argentina': '🥩',
+                'thailand': '🍜',
+                'alps': '🎿',
+                'aspen': '🏔️',
+                'whistler': '🇨🇦',
+                'chamonix': '🇫🇷',
+                'custom': '✏️'
+            };
+            
+            return logoMap[destinationCode] || '🌍';
+        }
+
+        function buildFundCard(fund) {
+            const progressPercentage = fund.budget > 0 ? (fund.spent / fund.budget) * 100 : 0;
+            const daysUntilTrip = Math.ceil((new Date(fund.date) - new Date()) / (1000 * 60 * 60 * 24));
+            const isUpcoming = daysUntilTrip > 0;
+            const destinationLogo = getDestinationLogo(fund.destinationCode);
+            const tripDuration = fund.endDate ? Math.ceil((new Date(fund.endDate) - new Date(fund.date)) / (1000 * 60 * 60 * 24)) + 1 : null;
+            
+            // Calculate payment status
+            const totalExpenses = fund.expenses.length;
+            const memberPaymentStatus = fund.members.map(member => {
+                const paidExpenses = Object.values(fund.paymentGrid[member] || {}).filter(paid => paid).length;
+                return {
+                    name: member,
+                    paid: paidExpenses,
+                    total: totalExpenses,
+                    percentage: totalExpenses > 0 ? (paidExpenses / totalExpenses) * 100 : 100
+                };
+            });
+            
+            return `
+                <div class="fund-card rounded-2xl p-6 shadow-lg card-hover mobile-card">
+                    <div class="flex justify-between items-start mb-4">
+                        <div class="flex items-start space-x-3">
+                            <div class="w-12 h-12 bg-gradient-to-r from-purple-500 to-blue-500 rounded-xl flex items-center justify-center text-white text-xl flex-shrink-0">
+                                ${destinationLogo}
+                            </div>
+                            <div>
+                                <h3 class="text-xl font-bold text-gray-900 mb-1">${fund.name}</h3>
+                                <div class="flex items-center space-x-2 text-sm text-gray-600 mb-1">
+                                    ${fund.destination ? `<span class="font-medium text-purple-600">${getDestinationDisplay(fund.destination, fund.destinationCode)}</span>` : ''}
+                                    ${fund.destination ? '<span>•</span>' : ''}
+                                    <span class="capitalize">${getTypeDisplay(fund.type)}</span>
+                                    <span>•</span>
+                                    <span>${fund.members.length} members</span>
+                                    ${tripDuration ? `<span>•</span><span>${tripDuration} days</span>` : ''}
+                                </div>
+                                ${fund.accommodationType ? `
+                                    <div class="text-xs text-gray-500">
+                                        ${getAccommodationDisplay(fund.accommodationType)}
+                                    </div>
+                                ` : ''}
+                                <div class="text-sm font-medium text-blue-600 mt-2 flex items-center space-x-2">
+                                    <span>📅</span>
+                                    <span>${new Date(fund.date).toLocaleDateString()}</span>
+                                    ${fund.endDate ? `<span>-</span><span>${new Date(fund.endDate).toLocaleDateString()}</span>` : ''}
+                                    <span>•</span>
+                                    <span class="${isUpcoming ? 'text-green-600' : 'text-gray-500'}">${daysUntilTrip > 0 ? `${daysUntilTrip} days to go` : 'Trip completed'}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-2xl font-bold gradient-text">£${fund.spent.toFixed(2)}</div>
+                            <div class="text-sm text-gray-500">of £${fund.budget.toFixed(2)}</div>
+                        </div>
+                    </div>
+                    
+                    <!-- Progress Bar -->
+                    <div class="mb-4">
+                        <div class="flex justify-between text-sm text-gray-600 mb-2">
+                            <span>Budget Progress</span>
+                            <span>${progressPercentage.toFixed(1)}%</span>
+                        </div>
+                        <div class="w-full bg-gradient-to-r from-gray-100 to-gray-200 rounded-full h-3 shadow-inner">
+                            <div class="progress-bar h-3 rounded-full ${progressPercentage > 90 ? 'bg-gradient-to-r from-red-400 to-red-600' : progressPercentage > 70 ? 'bg-gradient-to-r from-yellow-400 to-orange-500' : 'bg-gradient-to-r from-green-400 to-blue-500'}" 
+                                 style="width: ${Math.min(progressPercentage, 100)}%"></div>
+                        </div>
+                    </div>
+                    
+                    <!-- Trip Countdown -->
+                    <div class="mb-4 p-3 ${isUpcoming ? 'bg-blue-50' : 'bg-gray-50'} rounded-lg">
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm font-medium ${isUpcoming ? 'text-blue-700' : 'text-gray-700'}">
+                                ${isUpcoming ? `${daysUntilTrip} days until trip` : 'Trip completed'}
+                            </span>
+                            <span class="text-sm text-gray-600">${new Date(fund.date).toLocaleDateString()}</span>
+                        </div>
+                        ${isUpcoming && daysUntilTrip <= 7 ? `
+                            <div class="mt-2 text-xs text-blue-600 font-medium">
+                                🚨 Trip starting soon! Make sure all payments are settled.
+                            </div>
+                        ` : ''}
+                    </div>
+                    
+                    <!-- Members -->
+                    <div class="mb-4">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-sm font-medium text-gray-700">Members</span>
+                            <button onclick="addMember(${fund.id})" class="text-xs text-purple-600 hover:text-purple-800 mobile-button">+ Add</button>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            ${fund.members.map(member => `
+                                <div class="tooltip">
+                                    <div class="member-avatar w-8 h-8 rounded-full flex items-center justify-center text-xs">
+                                        ${member.charAt(0)}
+                                    </div>
+                                    <span class="tooltip-text">${member}</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                    
+                    <!-- Payment Status Grid -->
+                    ${totalExpenses > 0 ? `
+                        <div class="mb-4">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-sm font-medium text-gray-700">Payment Status</span>
+                                <span class="text-xs text-gray-500">${fund.expenses.length} expenses</span>
+                            </div>
+                            <div class="space-y-2">
+                                ${memberPaymentStatus.map(status => `
+                                    <div class="flex items-center justify-between p-2 bg-gray-50 rounded-lg">
+                                        <div class="flex items-center space-x-2">
+                                            <div class="member-avatar w-6 h-6 rounded-full flex items-center justify-center text-xs">
+                                                ${status.name.charAt(0)}
+                                            </div>
+                                            <span class="text-sm font-medium">${status.name}</span>
+                                        </div>
+                                        <div class="flex items-center space-x-2">
+                                            <span class="text-xs ${status.percentage === 100 ? 'text-green-600' : status.percentage > 50 ? 'text-yellow-600' : 'text-red-600'}">
+                                                ${status.paid}/${status.total} paid
+                                            </span>
+                                            <div class="w-12 h-2 bg-gray-200 rounded-full">
+                                                <div class="h-2 rounded-full ${status.percentage === 100 ? 'bg-green-500' : status.percentage > 50 ? 'bg-yellow-500' : 'bg-red-500'}" 
+                                                     style="width: ${status.percentage}%"></div>
+                                            </div>
+                                            ${status.percentage < 100 ? `
+                                                <button onclick="sendReminder('${status.name}', ${fund.id})" 
+                                                        class="text-xs bg-orange-100 text-orange-700 px-2 py-1 rounded-full hover:bg-orange-200 transition-colors mobile-button">
+                                                    Remind
+                                                </button>
+                                            ` : `
+                                                <span class="text-xs text-green-600 font-medium">✓ All paid</span>
+                                            `}
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    ` : ''}
+                    
+                    <!-- Integrations Section -->
+                    <div class="mb-4">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-sm font-medium text-gray-700">🔗 Integrations</span>
+                            <button id="integrations-toggle-${fund.id}" onclick="toggleIntegrations(${fund.id})" 
+                                    class="text-xs bg-blue-100 text-blue-700 px-3 py-1 rounded-full hover:bg-blue-200 transition-colors mobile-button">
+                                Manage
+                            </button>
+                        </div>
+                        
+                        <div id="integrations-section-${fund.id}" class="hidden space-y-3">
+                            <!-- Quick Actions -->
+                            <div class="flex space-x-2">
+                                <button onclick="syncAllApps(${fund.id})" 
+                                        class="flex-1 bg-green-100 text-green-700 px-3 py-2 rounded-lg text-xs font-medium hover:bg-green-200 transition-colors mobile-button">
+                                    🔄 Sync All
+                                </button>
+                                <button onclick="exportTripData(${fund.id})" 
+                                        class="flex-1 bg-purple-100 text-purple-700 px-3 py-2 rounded-lg text-xs font-medium hover:bg-purple-200 transition-colors mobile-button">
+                                    📊 Export Data
+                                </button>
+                            </div>
+                            
+                            <!-- Calendar & Planning -->
+                            <div class="bg-gray-50 p-3 rounded-lg">
+                                <h4 class="text-xs font-semibold text-gray-700 mb-2">📅 Calendar & Planning</h4>
+                                <div class="space-y-1">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-xs text-gray-600">Google Calendar</span>
+                                        <span class="text-xs text-green-600 font-medium">Connected</span>
+                                    </div>
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-xs text-gray-600">Apple Calendar</span>
+                                        <button onclick="connectIntegration('apple-calendar', ${fund.id})" 
+                                                class="text-xs text-blue-600 hover:text-blue-800 mobile-button">Connect</button>
+                                    </div>
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-xs text-gray-600">Outlook Calendar</span>
+                                        <button onclick="connectIntegration('outlook-calendar', ${fund.id})" 
+                                                class="text-xs text-blue-600 hover:text-blue-800 mobile-button">Connect</button>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Payment & Banking -->
+                            <div class="bg-gray-50 p-3 rounded-lg">
+                                <h4 class="text-xs font-semibold text-gray-700 mb-2">💳 Payment & Banking</h4>
+                                <div class="space-y-1">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-xs text-gray-600">PayPal</span>
+                                        <span class="text-xs text-green-600 font-medium">Connected</span>
+                                    </div>
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-xs text-gray-600">Stripe</span>
+                                        <span class="text-xs text-green-600 font-medium">Connected</span>
+                                    </div>
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-xs text-gray-600">Revolut</span>
+                                        <button onclick="connectIntegration('revolut', ${fund.id})" 
+                                                class="text-xs text-blue-600 hover:text-blue-800 mobile-button">Connect</button>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Travel & Booking -->
+                            <div class="bg-gray-50 p-3 rounded-lg">
+                                <h4 class="text-xs font-semibold text-gray-700 mb-2">✈️ Travel & Booking</h4>
+                                <div class="space-y-1">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-xs text-gray-600">Skyscanner</span>
+                                        <button onclick="connectIntegration('skyscanner', ${fund.id})" 
+                                                class="text-xs text-blue-600 hover:text-blue-800 mobile-button">Connect</button>
+                                    </div>
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-xs text-gray-600">Booking.com</span>
+                                        <button onclick="connectIntegration('booking', ${fund.id})" 
+                                                class="text-xs text-blue-600 hover:text-blue-800 mobile-button">Connect</button>
+                                    </div>
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-xs text-gray-600">Airbnb</span>
+                                        <button onclick="connectIntegration('airbnb', ${fund.id})" 
+                                                class="text-xs text-blue-600 hover:text-blue-800 mobile-button">Connect</button>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Communication -->
+                            <div class="bg-gray-50 p-3 rounded-lg">
+                                <h4 class="text-xs font-semibold text-gray-700 mb-2">💬 Communication</h4>
+                                <div class="space-y-1">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-xs text-gray-600">WhatsApp</span>
+                                        <span class="text-xs text-green-600 font-medium">Connected</span>
+                                    </div>
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-xs text-gray-600">Slack</span>
+                                        <button onclick="connectIntegration('slack', ${fund.id})" 
+                                                class="text-xs text-blue-600 hover:text-blue-800 mobile-button">Connect</button>
+                                    </div>
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-xs text-gray-600">Discord</span>
+                                        <button onclick="connectIntegration('discord', ${fund.id})" 
+                                                class="text-xs text-blue-600 hover:text-blue-800 mobile-button">Connect</button>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Productivity & Analytics -->
+                            <div class="bg-gray-50 p-3 rounded-lg">
+                                <h4 class="text-xs font-semibold text-gray-700 mb-2">📊 Productivity & Analytics</h4>
+                                <div class="space-y-1">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-xs text-gray-600">Google Sheets</span>
+                                        <button onclick="connectIntegration('google-sheets', ${fund.id})" 
+                                                class="text-xs text-blue-600 hover:text-blue-800 mobile-button">Connect</button>
+                                    </div>
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-xs text-gray-600">Notion</span>
+                                        <button onclick="connectIntegration('notion', ${fund.id})" 
+                                                class="text-xs text-blue-600 hover:text-blue-800 mobile-button">Connect</button>
+                                    </div>
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-xs text-gray-600">Zapier</span>
+                                        <button onclick="connectIntegration('zapier', ${fund.id})" 
+                                                class="text-xs text-blue-600 hover:text-blue-800 mobile-button">Connect</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Actions -->
+                    <div class="flex space-x-3">
+                        <button onclick="addExpense(${fund.id})" class="flex-1 bg-gradient-to-r from-emerald-500 to-teal-600 text-white py-3 px-4 rounded-xl hover:shadow-lg hover:scale-105 transition-all text-sm font-semibold mobile-button shadow-md">
+                            💰 Add Expense
+                        </button>
+                        <button onclick="viewFundDetails(${fund.id})" class="flex-1 bg-gradient-to-r from-slate-100 to-slate-200 text-slate-700 py-3 px-4 rounded-xl hover:shadow-lg hover:scale-105 transition-all text-sm font-semibold mobile-button shadow-md border border-slate-300">
+                            📊 View Details
+                        </button>
+                    </div>
+                    
+                    ${(fund.type === 'group' || fund.type === 'work') ? `
+                        <div class="mt-3 pt-3 border-t border-gray-200">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-sm font-medium text-gray-700">Trip Settings</span>
+                            </div>
+                            <div class="flex space-x-2">
+                                <button onclick="manageAdmins(${fund.id})" class="flex-1 bg-purple-100 text-purple-700 py-2 px-3 rounded-lg hover:bg-purple-200 transition-all text-xs font-medium mobile-button">
+                                    👑 Manage Admins
+                                </button>
+                                <button onclick="openGroupChat(${fund.id})" class="flex-1 bg-blue-100 text-blue-700 py-2 px-3 rounded-lg hover:bg-blue-200 transition-all text-xs font-medium mobile-button">
+                                    💬 Group Chat
+                                </button>
+                            </div>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+        }
+
+        // Integration System Functions
+        function toggleIntegrations(fundId) {
+            const integrationsSection = document.getElementById(`integrations-section-${fundId}`);
+            const toggleButton = document.getElementById(`integrations-toggle-${fundId}`);
+            
+            if (integrationsSection.classList.contains('hidden')) {
+                integrationsSection.classList.remove('hidden');
+                toggleButton.textContent = 'Hide';
+            } else {
+                integrationsSection.classList.add('hidden');
+                toggleButton.textContent = 'Manage';
+            }
+        }
+
+        function connectIntegration(service, fundId) {
+            const serviceNames = {
+                'apple-calendar': 'Apple Calendar',
+                'outlook-calendar': 'Outlook Calendar',
+                'revolut': 'Revolut',
+                'skyscanner': 'Skyscanner',
+                'booking': 'Booking.com',
+                'airbnb': 'Airbnb',
+                'slack': 'Slack',
+                'discord': 'Discord',
+                'google-sheets': 'Google Sheets',
+                'notion': 'Notion',
+                'zapier': 'Zapier'
+            };
+            
+            const serviceName = serviceNames[service] || service;
+            
+            showToast(`🔄 DEMO: Connecting to ${serviceName}... (In real app, this would open OAuth flow)`);
+            
+            setTimeout(() => {
+                showSmartNotification(
+                    `🔗 Connecting to ${serviceName}...`, 
+                    `Opening secure OAuth connection. Please authorize Kitty Fund to access your ${serviceName} account.`, 
+                    'default', 
+                    '🔐'
+                );
+            }, 1000);
+            
+            setTimeout(() => {
+                showSmartNotification(
+                    '✅ Integration Connected!', 
+                    `${serviceName} is now connected! Auto-sync enabled. Trip data will be synchronized every 15 minutes.`, 
+                    'default', 
+                    '🔗'
+                );
+                
+                addActivity('integration', `Connected ${serviceName} integration`, 'Sarah', '🔗');
+            }, 2500);
+            
+            // Show feature notification
+            setTimeout(() => {
+                const features = {
+                    'PayPal': 'instant payments and automatic expense splitting',
+                    'WhatsApp': 'group messaging and payment reminders',
+                    'Google Calendar': 'trip scheduling and milestone reminders',
+                    'Revolut': 'multi-currency payments and expense tracking'
+                };
+                
+                const feature = features[serviceName] || 'enhanced trip management features';
+                
+                showSmartNotification(
+                    '🎉 New Features Unlocked!', 
+                    `With ${serviceName} connected, you now have access to ${feature}. Check the integrations panel for more options.`, 
+                    'celebration', 
+                    '🚀'
+                );
+            }, 4000);
+        }
+
+        function syncAllApps(fundId) {
+            showToast('🔄 Syncing all connected apps...');
+            
+            setTimeout(() => {
+                showSmartNotification(
+                    '🎉 All Apps Synced!', 
+                    'All your connected integrations have been synchronized successfully!', 
+                    'default', 
+                    '🔄'
+                );
+                addActivity('sync', 'Synchronized all connected integrations', 'Sarah', '🔄');
+            }, 2000);
+        }
+
+        function exportTripData(fundId) {
+            const fund = funds.find(f => f.id === fundId);
+            if (!fund) return;
+            
+            showToast('📊 Preparing trip data export...');
+            
+            setTimeout(() => {
+                showSmartNotification(
+                    '📊 Export Complete!', 
+                    `Trip data for ${fund.name} has been downloaded as CSV file!`, 
+                    'default', 
+                    '📥'
+                );
+                
+                addActivity('export', `Exported trip data for ${fund.name}`, 'Sarah', '📊');
+            }, 2000);
+        }
+
+        function addMember(fundId) {
+            const fund = funds.find(f => f.id === fundId);
+            if (!fund) return;
+            
+            const availableMembers = sampleMembers.filter(member => !fund.members.includes(member));
+            
+            if (availableMembers.length === 0) {
+                showToast('All sample members are already in this fund!');
+                return;
+            }
+            
+            const newMember = availableMembers[Math.floor(Math.random() * availableMembers.length)];
+            fund.members.push(newMember);
+            
+            // Initialize payment grid for new member
+            fund.paymentGrid[newMember] = {};
+            fund.expenses.forEach(expense => {
+                fund.paymentGrid[newMember][expense.id] = false;
+            });
+            
+            showToast(`${newMember} added to the fund!`);
+            addActivity('member', `${newMember} joined the trip`, newMember, '👋');
+            
+            // Show immediate confirmation
+            showSmartNotification(
+                '👋 Member Added!', 
+                `${newMember} has been added to ${fund.name}. Sending welcome message and trip details...`, 
+                'member-join', 
+                '👥'
+            );
+            
+            // Simulate welcome message being sent
+            setTimeout(() => {
+                showSmartNotification(
+                    '📱 Welcome Message Sent!', 
+                    `${newMember} has received a WhatsApp message with trip details, payment links, and group chat invitation.`, 
+                    'default', 
+                    '💬'
+                );
+            }, 2000);
+            
+            // Show group notification
+            setTimeout(() => {
+                showSmartNotification(
+                    '📢 Group Updated!', 
+                    `All existing members have been notified that ${newMember} joined the trip. Group chat and expense sharing updated.`, 
+                    'member-join', 
+                    '📧'
+                );
+            }, 3500);
+            
+            renderFunds();
+        }
+
+        function addExpense(fundId) {
+            const fund = funds.find(f => f.id === fundId);
+            if (!fund) return;
+            
+            // Create modal for adding expense
+            const modal = document.createElement('div');
+            modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4';
+            modal.innerHTML = `
+                <div class="bg-white rounded-2xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
+                    <h3 class="text-xl font-bold mb-4">Add Expense</h3>
+                    <form id="expense-form">
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Category</label>
+                                <select id="expense-category" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 mobile-button">
+                                    <option value="">Select category</option>
+                                    ${Object.entries(expenseCategories).map(([key, cat]) => 
+                                        `<option value="${key}">${cat.emoji} ${cat.name}</option>`
+                                    ).join('')}
+                                </select>
+                            </div>
+                            <div id="subcategory-container" class="hidden">
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Subcategory</label>
+                                <select id="expense-subcategory" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 mobile-button">
+                                    <option value="">Select subcategory</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Description</label>
+                                <input type="text" id="expense-description" required placeholder="e.g., Dinner at beachside restaurant" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 mobile-button">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Amount (£)</label>
+                                <input type="number" id="expense-amount" required min="0" step="0.01" placeholder="0.00" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 mobile-button">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Split Between</label>
+                                <div class="space-y-2 max-h-32 overflow-y-auto">
+                                    ${fund.members.map(member => `
+                                        <label class="flex items-center space-x-2">
+                                            <input type="checkbox" value="${member}" checked class="expense-member rounded focus:ring-purple-500">
+                                            <span class="text-sm">${member}</span>
+                                        </label>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex space-x-3 mt-6">
+                            <button type="button" onclick="this.closest('.fixed').remove()" class="flex-1 bg-gray-100 text-gray-700 py-2 px-4 rounded-lg hover:bg-gray-200 transition-all mobile-button">
+                                Cancel
+                            </button>
+                            <button type="submit" class="flex-1 bg-gradient-to-r from-green-500 to-green-600 text-white py-2 px-4 rounded-lg hover:shadow-md transition-all mobile-button">
+                                Add Expense
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            `;
+            
+            document.body.appendChild(modal);
+            
+            // Handle category change
+            document.getElementById('expense-category').addEventListener('change', function() {
+                const subcategoryContainer = document.getElementById('subcategory-container');
+                const subcategorySelect = document.getElementById('expense-subcategory');
+                
+                if (this.value) {
+                    const category = expenseCategories[this.value];
+                    subcategorySelect.innerHTML = '<option value="">Select subcategory</option>' +
+                        category.subcategories.map(sub => `<option value="${sub}">${sub}</option>`).join('');
+                    subcategoryContainer.classList.remove('hidden');
+                } else {
+                    subcategoryContainer.classList.add('hidden');
+                }
+            });
+            
+            // Handle form submission
+            document.getElementById('expense-form').addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const category = document.getElementById('expense-category').value;
+                const subcategory = document.getElementById('expense-subcategory').value;
+                const description = document.getElementById('expense-description').value;
+                const amount = parseFloat(document.getElementById('expense-amount').value);
+                const selectedMembers = Array.from(document.querySelectorAll('.expense-member:checked')).map(cb => cb.value);
+                
+                if (selectedMembers.length === 0) {
+                    showToast('Please select at least one member to split the expense with.');
+                    return;
+                }
+                
+                const expense = {
+                    id: Date.now(),
+                    category,
+                    subcategory,
+                    description,
+                    amount,
+                    splitBetween: selectedMembers,
+                    amountPerPerson: amount / selectedMembers.length,
+                    addedBy: 'Sarah',
+                    addedAt: new Date(),
+                    paidBy: {}
+                };
+                
+                // Initialize payment status for all members in the split
+                selectedMembers.forEach(member => {
+                    expense.paidBy[member] = false;
+                    if (!fund.paymentGrid[member]) {
+                        fund.paymentGrid[member] = {};
+                    }
+                    fund.paymentGrid[member][expense.id] = false;
+                });
+                
+                fund.expenses.push(expense);
+                fund.spent += amount;
+                
+                const categoryInfo = expenseCategories[category];
+                const displayName = subcategory || categoryInfo.name;
+                
+                showToast(`Added ${displayName} expense: £${amount.toFixed(2)}`);
+                addActivity('expense', `Added ${displayName} expense (£${amount.toFixed(2)})`, 'Sarah', categoryInfo.emoji);
+                
+                // Show immediate confirmation
+                setTimeout(() => {
+                    showSmartNotification(
+                        '💰 Expense Added!', 
+                        `${displayName} (£${amount.toFixed(2)}) has been split between ${selectedMembers.length} members. Each person owes £${expense.amountPerPerson.toFixed(2)}.`, 
+                        'default', 
+                        categoryInfo.emoji
+                    );
+                }, 500);
+                
+                // Send automatic notifications to all members in the split
+                setTimeout(() => {
+                    selectedMembers.forEach((member, index) => {
+                        if (member !== 'Sarah') {
+                            setTimeout(() => {
+                                showSmartNotification(
+                                    '📱 Payment Request Sent!', 
+                                    `${member} has been notified about the ${displayName} expense (£${expense.amountPerPerson.toFixed(2)}). They'll receive WhatsApp and email notifications.`, 
+                                    'reminder', 
+                                    '💸'
+                                );
+                            }, index * 800);
+                        }
+                    });
+                }, 1500);
+                
+                // Show group notification summary
+                setTimeout(() => {
+                    const otherMembers = selectedMembers.filter(m => m !== 'Sarah');
+                    if (otherMembers.length > 0) {
+                        showSmartNotification(
+                            '📢 Group Notified!', 
+                            `All ${otherMembers.length} members have been notified about the new expense. Payment reminders sent via WhatsApp, email, and push notifications.`, 
+                            'member-join', 
+                            '📧'
+                        );
+                    }
+                }, 3000);
+                
+                // Simulate some members paying automatically (70% chance)
+                setTimeout(() => {
+                    selectedMembers.forEach(member => {
+                        if (member !== 'Sarah' && Math.random() < 0.7) {
+                            markAsPaid(member, expense.id, fundId, false);
+                        }
+                    });
+                }, 3000);
+                
+                modal.remove();
+                renderFunds();
+            });
+        }
+
+        function sendReminder(memberName, fundId) {
+            const fund = funds.find(f => f.id === fundId);
+            if (!fund) return;
+            
+            // Find unpaid expenses for this member
+            const unpaidExpenses = fund.expenses.filter(expense => 
+                expense.splitBetween.includes(memberName) && !fund.paymentGrid[memberName][expense.id]
+            );
+            
+            if (unpaidExpenses.length === 0) {
+                showToast(`${memberName} has no pending payments!`);
+                return;
+            }
+            
+            const totalOwed = unpaidExpenses.reduce((sum, expense) => sum + expense.amountPerPerson, 0);
+            
+            showToast(`Reminder sent to ${memberName}!`);
+            addActivity('reminder', `Sent payment reminder to ${memberName}`, 'Sarah', '🔔');
+            
+            setTimeout(() => {
+                showSmartNotification(
+                    '📱 Reminder Sent!', 
+                    `${memberName} has been sent a friendly payment reminder via WhatsApp, email, and push notification for ${unpaidExpenses.length} expense(s) totaling £${totalOwed.toFixed(2)}.`, 
+                    'reminder', 
+                    '🔔'
+                );
+            }, 500);
+            
+            // Show delivery confirmation
+            setTimeout(() => {
+                showSmartNotification(
+                    '✅ Message Delivered!', 
+                    `${memberName} has read the payment reminder. They can pay instantly via the secure payment link sent to their phone.`, 
+                    'default', 
+                    '📱'
+                );
+            }, 2500);
+            
+            // 80% chance the member pays after reminder
+            setTimeout(() => {
+                if (Math.random() < 0.8) {
+                    const randomExpense = unpaidExpenses[Math.floor(Math.random() * unpaidExpenses.length)];
+                    markAsPaid(memberName, randomExpense.id, fundId, true);
+                }
+            }, 2000);
+        }
+
+        function markAsPaid(memberName, expenseId, fundId, showNotification = true) {
+            const fund = funds.find(f => f.id === fundId);
+            if (!fund) return;
+            
+            const expense = fund.expenses.find(e => e.id === expenseId);
+            if (!expense) return;
+            
+            // Mark as paid
+            fund.paymentGrid[memberName][expenseId] = true;
+            expense.paidBy[memberName] = true;
+            
+            if (showNotification) {
+                showToast(`${memberName} paid £${expense.amountPerPerson.toFixed(2)}!`);
+                addActivity('payment', `${memberName} paid for ${expense.subcategory || expense.description}`, memberName, '💳');
+                
+                // Show payment confirmation notification
+                setTimeout(() => {
+                    showSmartNotification(
+                        '💳 Payment Received!', 
+                        `${memberName} has paid £${expense.amountPerPerson.toFixed(2)} for ${expense.subcategory || expense.description}. Payment confirmed and recorded.`, 
+                        'default', 
+                        '✅'
+                    );
+                }, 500);
+                
+                // Notify other members about the payment
+                setTimeout(() => {
+                    showSmartNotification(
+                        '📱 Group Notified!', 
+                        `All trip members have been notified that ${memberName} completed their payment. Updated balances sent via WhatsApp.`, 
+                        'member-join', 
+                        '📊'
+                    );
+                }, 2000);
+            }
+            
+            // Check if everyone has paid for this expense
+            const allPaid = expense.splitBetween.every(member => fund.paymentGrid[member][expenseId]);
+            
+            if (allPaid) {
+                setTimeout(() => {
+                    showSmartNotification(
+                        '🎉 Expense Fully Paid!', 
+                        `Everyone has paid for "${expense.subcategory || expense.description}". Great teamwork!`, 
+                        'celebration', 
+                        '✅'
+                    );
+                    
+                    // Add confetti effect
+                    createConfetti();
+                }, 1000);
+            }
+            
+            renderFunds();
+        }
+
+        function viewFundDetails(fundId) {
+            const fund = funds.find(f => f.id === fundId);
+            if (!fund) return;
+            
+            // Create detailed view modal
+            const modal = document.createElement('div');
+            modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4';
+            modal.innerHTML = `
+                <div class="bg-white rounded-2xl p-6 w-full max-w-4xl max-h-[90vh] overflow-y-auto">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 class="text-2xl font-bold">${fund.name} - Details</h3>
+                        <button onclick="this.closest('.fixed').remove()" class="text-gray-500 hover:text-gray-700 text-2xl mobile-button">×</button>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- Fund Overview -->
+                        <div class="space-y-4">
+                            <h4 class="text-lg font-semibold">Fund Overview</h4>
+                            <div class="bg-gray-50 p-4 rounded-lg space-y-2">
+                                <div class="flex justify-between">
+                                    <span>Total Budget:</span>
+                                    <span class="font-semibold">£${fund.budget.toFixed(2)}</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span>Total Spent:</span>
+                                    <span class="font-semibold text-purple-600">£${fund.spent.toFixed(2)}</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span>Remaining:</span>
+                                    <span class="font-semibold ${fund.budget - fund.spent >= 0 ? 'text-green-600' : 'text-red-600'}">
+                                        £${(fund.budget - fund.spent).toFixed(2)}
+                                    </span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span>Trip Dates:</span>
+                                    <span>${new Date(fund.date).toLocaleDateString()}${fund.endDate ? ` - ${new Date(fund.endDate).toLocaleDateString()}` : ''}</span>
+                                </div>
+                                ${fund.endDate ? `
+                                <div class="flex justify-between">
+                                    <span>Duration:</span>
+                                    <span>${Math.ceil((new Date(fund.endDate) - new Date(fund.date)) / (1000 * 60 * 60 * 24)) + 1} days</span>
+                                </div>
+                                ` : ''}
+                                <div class="flex justify-between">
+                                    <span>Members:</span>
+                                    <span>${fund.members.length}</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Expenses List -->
+                        <div class="space-y-4">
+                            <h4 class="text-lg font-semibold">Recent Expenses</h4>
+                            <div class="space-y-2 max-h-64 overflow-y-auto">
+                                ${fund.expenses.length > 0 ? fund.expenses.map(expense => {
+                                    const categoryInfo = expenseCategories[expense.category];
+                                    const paidCount = Object.values(expense.paidBy).filter(paid => paid).length;
+                                    const totalMembers = expense.splitBetween.length;
+                                    
+                                    return `
+                                        <div class="bg-gray-50 p-3 rounded-lg">
+                                            <div class="flex justify-between items-start mb-2">
+                                                <div>
+                                                    <div class="font-medium">${categoryInfo.emoji} ${expense.subcategory || expense.description}</div>
+                                                    <div class="text-sm text-gray-600">£${expense.amountPerPerson.toFixed(2)} per person</div>
+                                                </div>
+                                                <div class="text-right">
+                                                    <div class="font-semibold">£${expense.amount.toFixed(2)}</div>
+                                                    <div class="text-xs ${paidCount === totalMembers ? 'text-green-600' : 'text-orange-600'}">
+                                                        ${paidCount}/${totalMembers} paid
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="flex flex-wrap gap-1">
+                                                ${expense.splitBetween.map(member => `
+                                                    <span class="text-xs px-2 py-1 rounded-full ${expense.paidBy[member] ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-orange-700'}">
+                                                        ${member} ${expense.paidBy[member] ? '✓' : '⏳'}
+                                                    </span>
+                                                `).join('')}
+                                            </div>
+                                        </div>
+                                    `;
+                                }).join('') : '<p class="text-gray-500 text-center py-4">No expenses yet</p>'}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Payment Grid -->
+                    ${fund.expenses.length > 0 ? `
+                        <div class="mt-6">
+                            <h4 class="text-lg font-semibold mb-4">Payment Status Grid</h4>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-sm">
+                                    <thead>
+                                        <tr class="bg-gray-50">
+                                            <th class="text-left p-2">Member</th>
+                                            ${fund.expenses.map(expense => `
+                                                <th class="text-center p-2 min-w-[100px]">
+                                                    <div class="truncate">${expense.subcategory || expense.description}</div>
+                                                    <div class="text-xs text-gray-500">£${expense.amountPerPerson.toFixed(2)}</div>
+                                                </th>
+                                            `).join('')}
+                                            <th class="text-center p-2">Total</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        ${fund.members.map(member => {
+                                            const memberPayments = fund.paymentGrid[member] || {};
+                                            const paidExpenses = Object.values(memberPayments).filter(paid => paid).length;
+                                            const totalOwed = fund.expenses
+                                                .filter(expense => expense.splitBetween.includes(member))
+                                                .reduce((sum, expense) => sum + expense.amountPerPerson, 0);
+                                            const paidAmount = fund.expenses
+                                                .filter(expense => expense.splitBetween.includes(member) && memberPayments[expense.id])
+                                                .reduce((sum, expense) => sum + expense.amountPerPerson, 0);
+                                            
+                                            return `
+                                                <tr class="border-t">
+                                                    <td class="p-2 font-medium">${member}</td>
+                                                    ${fund.expenses.map(expense => {
+                                                        const isInSplit = expense.splitBetween.includes(member);
+                                                        const hasPaid = memberPayments[expense.id];
+                                                        
+                                                        return `
+                                                            <td class="text-center p-2">
+                                                                ${isInSplit ? (hasPaid ? 
+                                                                    '<span class="text-green-600 text-lg">✓</span>' : 
+                                                                    `<button onclick="markAsPaid('${member}', ${expense.id}, ${fundId})" class="text-orange-600 hover:text-orange-800 text-lg mobile-button">⏳</button>`
+                                                                ) : '<span class="text-gray-300">-</span>'}
+                                                            </td>
+                                                        `;
+                                                    }).join('')}
+                                                    <td class="text-center p-2">
+                                                        <div class="font-medium ${paidAmount === totalOwed ? 'text-green-600' : 'text-orange-600'}">
+                                                            £${paidAmount.toFixed(2)}
+                                                        </div>
+                                                        <div class="text-xs text-gray-500">of £${totalOwed.toFixed(2)}</div>
+                                                    </td>
+                                                </tr>
+                                            `;
+                                        }).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+            
+            document.body.appendChild(modal);
+        }
+
+        function manageAdmins(fundId) {
+            const fund = funds.find(f => f.id === fundId);
+            if (!fund) return;
+            
+            const modal = document.createElement('div');
+            modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4';
+            modal.innerHTML = `
+                <div class="bg-white rounded-2xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 class="text-xl font-bold">👑 Manage Admins</h3>
+                        <button onclick="this.closest('.fixed').remove()" class="text-gray-500 hover:text-gray-700 text-2xl mobile-button">×</button>
+                    </div>
+                    
+                    <!-- Current Admins -->
+                    <div class="mb-6">
+                        <h4 class="text-lg font-semibold mb-3">Current Admins</h4>
+                        <div class="space-y-2">
+                            ${fund.admins.map(admin => `
+                                <div class="flex items-center justify-between p-3 bg-purple-50 rounded-lg">
+                                    <div class="flex items-center space-x-3">
+                                        <div class="member-avatar w-8 h-8 rounded-full flex items-center justify-center text-sm">
+                                            ${admin.charAt(0)}
+                                        </div>
+                                        <div>
+                                            <div class="font-medium">${admin}</div>
+                                            <div class="text-xs text-gray-600">${admin === 'Sarah' ? 'Creator' : 'Admin'}</div>
+                                        </div>
+                                    </div>
+                                    ${admin !== 'Sarah' ? `
+                                        <button onclick="removeAdmin('${admin}', ${fundId})" class="text-red-600 hover:text-red-800 text-sm mobile-button">
+                                            Remove
+                                        </button>
+                                    ` : `
+                                        <span class="text-xs text-gray-500">Cannot remove</span>
+                                    `}
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                    
+                    <!-- Add New Admin -->
+                    <div class="mb-6">
+                        <h4 class="text-lg font-semibold mb-3">Add New Admin</h4>
+                        <div class="space-y-3">
+                            <select id="new-admin-select" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 mobile-button">
+                                <option value="">Select member to promote</option>
+                                ${fund.members.filter(member => !fund.admins.includes(member)).map(member => 
+                                    `<option value="${member}">${member}</option>`
+                                ).join('')}
+                            </select>
+                            <button onclick="addAdmin(${fundId})" class="w-full bg-purple-600 text-white py-2 px-4 rounded-lg hover:bg-purple-700 transition-all mobile-button">
+                                Add Admin
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Admin Actions -->
+                    <div class="border-t pt-4">
+                        <h4 class="text-lg font-semibold mb-3">Admin Actions</h4>
+                        <div class="space-y-2">
+                            <button onclick="sendGroupUpdate(${fundId})" class="w-full bg-blue-100 text-blue-700 py-2 px-4 rounded-lg hover:bg-blue-200 transition-all mobile-button">
+                                📧 Send Group Update
+                            </button>
+                            <button onclick="viewAdminHistory(${fundId})" class="w-full bg-gray-100 text-gray-700 py-2 px-4 rounded-lg hover:bg-gray-200 transition-all mobile-button">
+                                📋 Admin History
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            document.body.appendChild(modal);
+        }
+
+        function addAdmin(fundId) {
+            const fund = funds.find(f => f.id === fundId);
+            if (!fund) return;
+            
+            const select = document.getElementById('new-admin-select');
+            const newAdmin = select.value;
+            
+            if (!newAdmin) {
+                showToast('Please select a member to promote.');
+                return;
+            }
+            
+            fund.admins.push(newAdmin);
+            select.value = '';
+            
+            showToast(`${newAdmin} is now an admin!`);
+            addActivity('admin', `${newAdmin} was promoted to admin`, 'Sarah', '👑');
+            
+            setTimeout(() => {
+                showSmartNotification(
+                    '👑 New Admin Added!', 
+                    `${newAdmin} now has admin privileges and can manage the trip settings.`, 
+                    'default', 
+                    '👑'
+                );
+            }, 500);
+            
+            // Refresh the modal
+            document.querySelector('.fixed').remove();
+            manageAdmins(fundId);
+        }
+
+        function removeAdmin(adminName, fundId) {
+            const fund = funds.find(f => f.id === fundId);
+            if (!fund) return;
+            
+            // Create confirmation dialog
+            const confirmModal = document.createElement('div');
+            confirmModal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[60] p-4';
+            confirmModal.innerHTML = `
+                <div class="bg-white rounded-2xl p-6 w-full max-w-sm">
+                    <h4 class="text-lg font-bold mb-4">Remove Admin?</h4>
+                    <p class="text-gray-600 mb-6">Are you sure you want to remove ${adminName} as an admin? They will lose admin privileges.</p>
+                    <div class="flex space-x-3">
+                        <button onclick="this.closest('.fixed').remove()" class="flex-1 bg-gray-100 text-gray-700 py-2 px-4 rounded-lg hover:bg-gray-200 transition-all mobile-button">
+                            Cancel
+                        </button>
+                        <button onclick="confirmRemoveAdmin('${adminName}', ${fundId})" class="flex-1 bg-red-600 text-white py-2 px-4 rounded-lg hover:bg-red-700 transition-all mobile-button">
+                            Remove
+                        </button>
+                    </div>
+                </div>
+            `;
+            
+            document.body.appendChild(confirmModal);
+        }
+
+        function confirmRemoveAdmin(adminName, fundId) {
+            const fund = funds.find(f => f.id === fundId);
+            if (!fund) return;
+            
+            fund.admins = fund.admins.filter(admin => admin !== adminName);
+            
+            showToast(`${adminName} is no longer an admin.`);
+            addActivity('admin', `${adminName} was removed as admin`, 'Sarah', '👑');
+            
+            // Close confirmation modal
+            document.querySelectorAll('.fixed').forEach(modal => modal.remove());
+            
+            // Reopen admin management
+            manageAdmins(fundId);
+        }
+
+        function sendGroupUpdate(fundId) {
+            const fund = funds.find(f => f.id === fundId);
+            if (!fund) return;
+            
+            showToast('Sending group update to all members...');
+            addActivity('notification', `Sent group update for ${fund.name}`, 'Sarah', '📧');
+            
+            setTimeout(() => {
+                showSmartNotification(
+                    '📧 Group Update Sent!', 
+                    `All ${fund.members.length} members have been notified about the latest trip updates.`, 
+                    'default', 
+                    '📧'
+                );
+            }, 1500);
+            
+            document.querySelector('.fixed').remove();
+        }
+
+        function viewAdminHistory(fundId) {
+            showToast('Admin history feature coming soon!');
+        }
+
+        function openGroupChat(fundId) {
+            const fund = funds.find(f => f.id === fundId);
+            if (!fund) return;
+            
+            const modal = document.createElement('div');
+            modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4';
+            modal.innerHTML = `
+                <div class="bg-white rounded-2xl p-6 w-full max-w-2xl max-h-[90vh] flex flex-col">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-xl font-bold">💬 ${fund.name} - Group Chat</h3>
+                        <button onclick="this.closest('.fixed').remove()" class="text-gray-500 hover:text-gray-700 text-2xl mobile-button">×</button>
+                    </div>
+                    
+                    <!-- Chat Messages -->
+                    <div id="chat-messages" class="flex-1 overflow-y-auto space-y-3 mb-4 max-h-96 bg-gray-50 p-4 rounded-lg">
+                        ${fund.chatMessages.length > 0 ? fund.chatMessages.map(msg => `
+                            <div class="flex items-start space-x-3">
+                                <div class="member-avatar w-8 h-8 rounded-full flex items-center justify-center text-xs">
+                                    ${msg.sender.charAt(0)}
+                                </div>
+                                <div class="flex-1">
+                                    <div class="flex items-center space-x-2 mb-1">
+                                        <span class="font-medium text-sm">${msg.sender}</span>
+                                        <span class="text-xs text-gray-500">${new Date(msg.timestamp).toLocaleTimeString()}</span>
+                                    </div>
+                                    <div class="text-sm text-gray-700">${msg.message}</div>
+                                </div>
+                            </div>
+                        `).join('') : `
+                            <div class="text-center text-gray-500 py-8">
+                                <div class="text-4xl mb-2">💬</div>
+                                <p>No messages yet. Start the conversation!</p>
+                            </div>
+                        `}
+                    </div>
+                    
+                    <!-- Message Input -->
+                    <form id="chat-form" class="flex space-x-3">
+                        <input type="text" id="chat-input" placeholder="Type your message..." required 
+                               class="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent mobile-button">
+                        <button type="submit" class="bg-purple-600 text-white px-6 py-2 rounded-lg hover:bg-purple-700 transition-all mobile-button">
+                            Send
+                        </button>
+                    </form>
+                </div>
+            `;
+            
+            document.body.appendChild(modal);
+            
+            // Handle chat form submission
+            document.getElementById('chat-form').addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const input = document.getElementById('chat-input');
+                const message = input.value.trim();
+                
+                if (!message) return;
+                
+                const chatMessage = {
+                    id: Date.now(),
+                    sender: 'Sarah',
+                    message: message,
+                    timestamp: new Date()
+                };
+                
+                fund.chatMessages.push(chatMessage);
+                input.value = '';
+                
+                // Update chat display
+                const messagesContainer = document.getElementById('chat-messages');
+                messagesContainer.innerHTML += `
+                    <div class="flex items-start space-x-3">
+                        <div class="member-avatar w-8 h-8 rounded-full flex items-center justify-center text-xs">
+                            S
+                        </div>
+                        <div class="flex-1">
+                            <div class="flex items-center space-x-2 mb-1">
+                                <span class="font-medium text-sm">Sarah</span>
+                                <span class="text-xs text-gray-500">${new Date().toLocaleTimeString()}</span>
+                            </div>
+                            <div class="text-sm text-gray-700">${message}</div>
+                        </div>
+                    </div>
+                `;
+                
+                messagesContainer.scrollTop = messagesContainer.scrollHeight;
+                
+                addActivity('chat', `Posted in group chat: "${message.substring(0, 30)}${message.length > 30 ? '...' : ''}"`, 'Sarah', '💬');
+                
+                // Simulate other members responding (30% chance)
+                setTimeout(() => {
+                    if (Math.random() < 0.3) {
+                        const responses = [
+                            "Sounds great! 👍",
+                            "I'm excited for this trip! 🎉",
+                            "Thanks for organizing everything!",
+                            "Can't wait! ✈️",
+                            "Perfect timing!",
+                            "Looking forward to it! 😊"
+                        ];
+                        
+                        const randomMember = fund.members.filter(m => m !== 'Sarah')[Math.floor(Math.random() * (fund.members.length - 1))];
+                        const randomResponse = responses[Math.floor(Math.random() * responses.length)];
+                        
+                        const responseMessage = {
+                            id: Date.now() + 1,
+                            sender: randomMember,
+                            message: randomResponse,
+                            timestamp: new Date()
+                        };
+                        
+                        fund.chatMessages.push(responseMessage);
+                        
+                        messagesContainer.innerHTML += `
+                            <div class="flex items-start space-x-3">
+                                <div class="member-avatar w-8 h-8 rounded-full flex items-center justify-center text-xs">
+                                    ${randomMember.charAt(0)}
+                                </div>
+                                <div class="flex-1">
+                                    <div class="flex items-center space-x-2 mb-1">
+                                        <span class="font-medium text-sm">${randomMember}</span>
+                                        <span class="text-xs text-gray-500">${new Date().toLocaleTimeString()}</span>
+                                    </div>
+                                    <div class="text-sm text-gray-700">${randomResponse}</div>
+                                </div>
+                            </div>
+                        `;
+                        
+                        messagesContainer.scrollTop = messagesContainer.scrollHeight;
+                    }
+                }, 2000);
+            });
+        }
+
+        function renderActivity() {
+            const container = document.getElementById('activity-feed');
+            
+            if (activities.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-12">
+                        <div class="w-24 h-24 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <span class="text-4xl">📊</span>
+                        </div>
+                        <h3 class="text-xl font-semibold text-gray-900 mb-2">No activity yet</h3>
+                        <p class="text-gray-600">Activity will appear here as you use the app</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            container.innerHTML = activities.slice().reverse().map(activity => `
+                <div class="glass-card rounded-xl p-4 flex items-center space-x-4">
+                    <div class="w-12 h-12 bg-gradient-to-r from-purple-500 to-blue-500 rounded-full flex items-center justify-center text-white text-xl">
+                        ${activity.icon}
+                    </div>
+                    <div class="flex-1">
+                        <p class="font-medium text-gray-900">${activity.description}</p>
+                        <div class="flex items-center space-x-2 text-sm text-gray-600">
+                            <span>${activity.user}</span>
+                            <span>•</span>
+                            <span>${new Date(activity.timestamp).toLocaleString()}</span>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function addActivity(type, description, user, icon) {
+            activities.push({
+                id: Date.now(),
+                type,
+                description,
+                user,
+                icon,
+                timestamp: new Date()
+            });
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            const messageEl = document.getElementById('toast-message');
+            
+            messageEl.textContent = message;
+            toast.classList.add('show');
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        function showSmartNotification(title, message, type = 'default', icon = '🎉') {
+            const notification = document.getElementById('smart-notification');
+            const titleEl = document.getElementById('smart-notification-title');
+            const messageEl = document.getElementById('smart-notification-message');
+            const iconEl = document.getElementById('smart-notification-icon');
+            
+            titleEl.textContent = title;
+            messageEl.textContent = message;
+            iconEl.textContent = icon;
+            
+            // Reset classes
+            notification.className = 'smart-notification';
+            
+            // Add type-specific class
+            if (type !== 'default') {
+                notification.classList.add(type);
+            }
+            
+            notification.classList.add('show');
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 5000);
+        }
+
+        function createConfetti() {
+            const colors = ['#ff6b6b', '#4ecdc4', '#45b7d1', '#96ceb4', '#ffeaa7', '#dda0dd', '#98d8c8'];
+            const confettiCount = 50;
+            
+            for (let i = 0; i < confettiCount; i++) {
+                const confetti = document.createElement('div');
+                confetti.style.position = 'fixed';
+                confetti.style.left = Math.random() * 100 + 'vw';
+                confetti.style.top = '-10px';
+                confetti.style.width = '10px';
+                confetti.style.height = '10px';
+                confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                confetti.style.pointerEvents = 'none';
+                confetti.style.zIndex = '9999';
+                confetti.style.borderRadius = Math.random() > 0.5 ? '50%' : '0';
+                confetti.style.animation = `confetti-fall ${Math.random() * 3 + 2}s linear forwards`;
+                
+                document.body.appendChild(confetti);
+                
+                setTimeout(() => {
+                    confetti.remove();
+                }, 5000);
+            }
+        }
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'99539be334b7ef49',t:'MTc2MTU4Mjk1MS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
